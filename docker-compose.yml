@@ -1,0 +1,66 @@
+name: recallcode
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: recallcode
+      POSTGRES_USER: recallcode
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-recallcode-local}
+    volumes:
+      - recallcode-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recallcode -d recallcode"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/recallcode
+      DB_USER: recallcode
+      DB_PASSWORD: ${DB_PASSWORD:-recallcode-local}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5173}
+      API_ORIGIN: http://localhost:8080
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      JWT_SECRET: ${JWT_SECRET:-local-only-secret-change-this-to-at-least-64-characters-before-deployment}
+      MAIL_HOST: mailpit
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_API_KEY: ${AI_API_KEY:-}
+      SPRING_AI_MODEL_CHAT: ${SPRING_AI_MODEL_CHAT:-none}
+      JOB_SECRET: ${JOB_SECRET:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build: .
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+    restart: unless-stopped
+
+volumes:
+  recallcode-db:

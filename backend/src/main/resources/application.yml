@@ -1,0 +1,59 @@
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  shutdown: graceful
+spring:
+  application.name: recallcode-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/recallcode}
+    username: ${DB_USER:recallcode}
+    password: ${DB_PASSWORD:recallcode-local}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      connection-timeout: 3000
+  flyway.enabled: true
+  sql.init.mode: never
+  jackson:
+    default-property-inclusion: non_null
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    properties.mail.smtp.auth: false
+  ai:
+    model.chat: ${SPRING_AI_MODEL_CHAT:none}
+    google.genai.api-key: ${AI_API_KEY:}
+    google.genai.chat.model: ${AI_MODEL:gemini-3.1-flash-lite}
+    google.genai.chat.temperature: 0.1
+    google.genai.chat.max-output-tokens: 1500
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.show-details: never
+  health.mail.enabled: false
+app:
+  origin: ${APP_ORIGIN:http://localhost:5173}
+  api-origin: ${API_ORIGIN:http://localhost:8080}
+  jwt-secret: ${JWT_SECRET:local-only-secret-change-this-to-at-least-64-characters-before-deployment}
+  access-ttl-seconds: 900
+  refresh-ttl-days: 30
+  cookie-secure: ${COOKIE_SECURE:false}
+  mail-from: ${MAIL_FROM:hello@recallcode.local}
+  job-secret: ${JOB_SECRET:}
+  fsrs-fuzzing: ${FSRS_FUZZING:false}
+  ai:
+    enabled: ${AI_ENABLED:false}
+    daily-cap: ${AI_DAILY_CAP:5}
+    global-daily-cap: ${AI_GLOBAL_DAILY_CAP:1000}
+    model: ${AI_MODEL:gemini-3.1-flash-lite}
+
+---
+spring:
+  config.activate.on-profile: prod
+  mail.host: ${MAIL_HOST}
+  mail.port: ${MAIL_PORT:587}
+  mail.username: ${MAIL_USERNAME}
+  mail.password: ${MAIL_PASSWORD}
+  mail.properties.mail.smtp.auth: true
+  mail.properties.mail.smtp.starttls.enable: true
+app:
+  cookie-secure: true
+  jwt-secret: ${JWT_SECRET}

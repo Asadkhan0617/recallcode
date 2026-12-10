@@ -1,0 +1,43 @@
+# Public deployment example. It expects a managed PostgreSQL service and SMTP
+# provider. Put real values in an untracked .env.prod file on the server.
+name: recallcode
+services:
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to your managed PostgreSQL JDBC URL}
+      DB_USER: ${DB_USER:?Set DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN to the public HTTPS website URL}
+      API_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN to the public HTTPS website URL}
+      SPRING_PROFILES_ACTIVE: prod
+      JWT_SECRET: ${JWT_SECRET:?Set a long random JWT_SECRET}
+      COOKIE_SECURE: "true"
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST to your SMTP provider}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Set MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?Set MAIL_PASSWORD}
+      MAIL_FROM: ${MAIL_FROM:?Set a verified sender address}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_API_KEY: ${AI_API_KEY:-}
+      SPRING_AI_MODEL_CHAT: ${SPRING_AI_MODEL_CHAT:-none}
+      JOB_SECRET: ${JOB_SECRET:?Set a long random JOB_SECRET}
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build: .
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # A host TLS proxy such as Caddy can forward HTTPS traffic to this port.
+      # It is bound to loopback, so it is not directly exposed to the internet.
+      - "127.0.0.1:${WEB_BIND_PORT:-5173}:80"
+    restart: unless-stopped
